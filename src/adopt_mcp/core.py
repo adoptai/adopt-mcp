@@ -18,15 +18,16 @@ BOOKS = "/v1/org/books"
 NOISE_KEYS = frozenset({"raw", "metadata", "binding_id", "external_id", "is_deleted", "synced_at", "connection_id"})
 
 
-def compact(value: Any) -> Any:
-    """Drop empty values and raw/plumbing fields, recursively."""
+def compact(value: Any, top: bool = True) -> Any:
+    """Drop empty values and raw/plumbing fields, recursively. A top-level
+    empty list stays, so "no rows" reads as rows: [] rather than {}."""
     if isinstance(value, dict):
         return {
-            k: compact(v) for k, v in value.items()
-            if k not in NOISE_KEYS and v is not None and v != "" and v != [] and v != {}
+            k: compact(v, False) for k, v in value.items()
+            if k not in NOISE_KEYS and v is not None and v != "" and v != {} and (v != [] or top)
         }
     if isinstance(value, list):
-        return [compact(v) for v in value]
+        return [compact(v, False) for v in value]
     return value
 
 

@@ -142,3 +142,9 @@ async def test_transactions_fill_missing_date_end(server, api):
     route = api.get(f"{B}/transactions").respond(200, json={"transactions": []})
     await call(server, "books_list_transactions", {"date_from": "2000-01-01"})
     assert route.calls.last.request.url.params["date_to"] == date.today().isoformat()
+
+
+def test_compact_keeps_a_top_level_empty_list():
+    from adopt_mcp.core import compact
+    assert compact({"runs": [], "note": None}) == {"runs": []}
+    assert compact({"rows": [{"tags": [], "id": "r1", "raw": {"x": 1}}]}) == {"rows": [{"id": "r1"}]}
