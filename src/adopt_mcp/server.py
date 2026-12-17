@@ -11,11 +11,14 @@ are registered but refuse to run unless ADOPT_MCP_ALLOW_WRITES is on.
 from __future__ import annotations
 
 import argparse
+import base64
 import logging
+from importlib import resources
 from typing import Optional
 
 import httpx
 from mcp.server.mcpserver import MCPServer
+from mcp.types import Icon
 
 from . import tools_arap, tools_books, tools_close, tools_fino, tools_write
 from .config import Settings, load_settings
@@ -33,10 +36,28 @@ enable them or retry a write without the user's say-so.
 """
 
 
+WEBSITE_URL = "https://adopt.ai"
+LOGO = "adopt-logo-128.png"
+
+
+def server_icons() -> list[Icon]:
+    """The Adopt logomark, inlined as a data URI so clients need no network fetch."""
+    png = resources.files("adopt_mcp").joinpath("assets", LOGO).read_bytes()
+    src = "data:image/png;base64," + base64.b64encode(png).decode("ascii")
+    return [Icon(src=src, mime_type="image/png", sizes=["128x128"])]
+
+
 def build_server(settings: Optional[Settings] = None, transport: Optional[httpx.AsyncBaseTransport] = None) -> MCPServer:
     settings = settings or load_settings()
     ctx = AdoptTools(settings, transport)
-    mcp = MCPServer(name="adopt", title="Adopt platform", instructions=INSTRUCTIONS, version="0.1.0")
+    mcp = MCPServer(
+        name="adopt",
+        title="Adopt platform",
+        instructions=INSTRUCTIONS,
+        version="0.1.0",
+        website_url=WEBSITE_URL,
+        icons=server_icons(),
+    )
     mcp.adopt = ctx  # type: ignore[attr-defined]  # handy in tests
 
     # -- account -------------------------------------------------------------
