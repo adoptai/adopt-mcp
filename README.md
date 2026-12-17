@@ -131,6 +131,11 @@ Live write tests run so far on staging (Tela Viva Lab), 2026-12-17: pause then
 unpause collections for Travis Waldron (state restored); set category
 (`software_it`, unchanged) and confirm on "HubSpot Starter CRM" $90, which moved
 it from to_confirm to ready, attributed to you, and posted nothing.
+Apply then reverse cash: $10.00 of a $408.00 receipt applied to invoice 1036
+with `ar_apply_cash` (Adopt open balance 477.50 to 467.50, QuickBooks
+untouched), then `ar_reverse_cash_application` put the invoice, the receipt,
+unapplied cash and AR open ($5,281.52) back as they were. The history keeps the
+application marked reversed, both attributed to you.
 
 Claude Code as the client (2026-12-17): `claude -p --mcp-config ... --strict-mcp-config`
 connected, made 17 read calls across whoami, entities, data sources, transactions,
