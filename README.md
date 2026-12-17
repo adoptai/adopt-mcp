@@ -66,7 +66,11 @@ Any client that speaks streamable HTTP: `adopt-mcp --http` serves
 | Close | `close_get_profile`, `close_list_periods`, `close_get_overview`, `close_get_summary`, `close_list_tasks`, `close_list_reconciliations` |
 | Fino | `fino_ask`, `fino_get_answer` |
 | Categories | `books_list_categories` |
-| Writes (gated) | `books_set_category`, `books_confirm_transactions`, `ar_record_promise`, `ar_mark_disputed`, `ar_resolve_dispute`, `ar_pause_customer`, `ar_unpause_customer` |
+| Ledger | `books_list_ledger_runs`, `books_get_ledger_run` |
+| AR cash and collections | `ar_get_invoice_history`, `ar_list_tasks`, `ar_list_sending_needs_you`, `ar_get_send_preview` |
+| AP to QuickBooks | `ap_list_vendors_awaiting_approval`, `ap_list_held_bills` |
+| Writes: review (gated) | `books_set_category`, `books_confirm_transactions`, `ar_record_promise`, `ar_mark_disputed`, `ar_resolve_dispute`, `ar_pause_customer`, `ar_unpause_customer`, `ar_mark_touch_sent`, `ar_discard_touch`, `ar_cancel_send`, `ar_complete_task`, `ap_mark_not_bill_payment` |
+| Writes: final (gated, destructive) | `books_update_ledger`, `ar_run_cash_application`, `ar_apply_cash`, `ar_resolve_cash`, `ar_reverse_cash_application`, `ar_write_off_invoice`, `ap_approve_vendor`, `ap_release_bill`, `ap_retry_bill`, `ar_send_touch` |
 
 Results are compact by default: empty fields and the source system's raw
 record are dropped. List tools take `full: true` for everything.
@@ -86,14 +90,32 @@ server, so set it in the client config, e.g. for Claude Code:
 claude mcp add --scope user adopt -e ADOPT_MCP_ALLOW_WRITES=1 -- /path/to/adopt-mcp/.venv/bin/adopt-mcp
 ```
 
-`books_confirm_transactions` never posts: updating the ledger stays a person's
-step in Adopt. `learn` is off unless asked, so the MCP does not teach vendor
-rules by accident. Not exposed on purpose: ledger posting, cash application,
-write-offs, AP approvals and bill releases, sending collection emails, and close
-sign-off or lock.
+Final writes are marked destructive, so clients ask before each call. They
+post or send something the MCP cannot take back:
+
+- `books_update_ledger` posts the synced books into the Adopt ledger (not
+  QuickBooks). Safe to repeat; it waits for the run's report.
+- `ar_run_cash_application`, `ar_apply_cash`, `ar_resolve_cash` settle or
+  clear receipts; `ar_reverse_cash_application` undoes an application.
+- `ar_write_off_invoice` writes an invoice off. No undo.
+- `ap_approve_vendor`, `ap_release_bill`, `ap_retry_bill` write to QuickBooks.
+- `ar_send_touch` emails a customer. Preview it with `ar_get_send_preview` and
+  get a yes for that touch first.
+
+`books_confirm_transactions` never posts; `books_update_ledger` does that.
+`learn` is off unless asked, so the MCP does not teach vendor rules by
+accident. Close sign-off and period lock are never exposed: a person signs off
+in Adopt.
 
 `fino_ask` starts a real Fino conversation (it uses an agent run). Reading the
 Books overview moves your "last visit" marker, as opening the page does.
+
+## Changes
+
+Each change is one commit with one file in [`changelog/`](changelog/), so any
+change can be cherry-picked or reverted alone. Tool groups are self-contained
+`src/adopt_mcp/tools_*.py` modules that register themselves. See
+[CHANGELOG.md](CHANGELOG.md).
 
 ## Test
 
