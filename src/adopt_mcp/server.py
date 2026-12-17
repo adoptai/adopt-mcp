@@ -12,15 +12,17 @@ from __future__ import annotations
 
 import argparse
 import base64
+import importlib
 import logging
+import pkgutil
 from importlib import resources
+from types import ModuleType
 from typing import Optional
 
 import httpx
 from mcp.server.mcpserver import MCPServer
 from mcp.types import Icon
 
-from . import tools_arap, tools_books, tools_close, tools_fino, tools_write
 from .config import Settings, load_settings
 from .core import BOOKS, READ, AdoptTools, tool_errors
 
@@ -34,6 +36,15 @@ entities. Amounts are in the entity's currency; never add figures across
 currencies. Write tools refuse unless writes are enabled on the server; never
 enable them or retry a write without the user's say-so.
 """
+
+
+def tool_modules() -> list[ModuleType]:
+    """Every adopt_mcp.tools_* module, in name order. A new tool group is one
+    new module with a register(mcp, ctx) function and nothing else to edit, so
+    each group can be added, cherry-picked or reverted on its own."""
+    package = importlib.import_module(__package__)
+    names = sorted(m.name for m in pkgutil.iter_modules(package.__path__) if m.name.startswith("tools_"))
+    return [importlib.import_module(f"{__package__}.{name}") for name in names]
 
 
 WEBSITE_URL = "https://adopt.ai"
@@ -83,7 +94,7 @@ def build_server(settings: Optional[Settings] = None, transport: Optional[httpx.
         several, lists them so you can pass workstream_id to other tools."""
         return await ctx.client.get(f"{BOOKS}/client")
 
-    for module in (tools_books, tools_arap, tools_close, tools_fino, tools_write):
+    for module in tool_modules():
         module.register(mcp, ctx)
     return mcp
 

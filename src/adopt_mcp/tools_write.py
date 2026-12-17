@@ -1,24 +1,19 @@
-"""Write tools. Every one refuses to run unless writes are enabled
-(ADOPT_MCP_ALLOW_WRITES=1 or "allow_writes": true in the credentials file).
+"""Write tools for everyday review: categories, confirmations and AR follow-up.
 
-Deliberately absent: anything that posts to the ledger or the accounting
-system (Update ledger, cash application, write-offs), AP approvals and bill
-releases to the ERP, sending collection emails, and close sign-off or lock.
-Those need a person in Adopt.
+Every write tool, here and in the other tools_* modules, refuses to run unless
+writes are enabled (ADOPT_MCP_ALLOW_WRITES=1 or "allow_writes": true in the
+credentials file). Close sign-off and period lock are never exposed: a person
+signs off in Adopt.
 """
 from __future__ import annotations
 
 from typing import Annotated, Optional
 
 from mcp.server.mcpserver import MCPServer
-from mcp.types import ToolAnnotations
 from pydantic import Field
 
-from .client import AdoptError
-from .core import BOOKS, AdoptTools, tool_errors
+from .core import BOOKS, WRITE, AdoptTools, tool_errors
 from .tools_books import WorkstreamId
-
-WRITE = ToolAnnotations(read_only_hint=False, destructive_hint=False, idempotent_hint=True, open_world_hint=True)
 
 Learn = Annotated[bool, Field(description="Also teach this vendor's category for future lines. Off unless the user asks.")]
 Reason = Annotated[str, Field(min_length=3, max_length=500, description="Why, in a sentence. Shown in the history.")]
@@ -26,12 +21,7 @@ IsoDate = Annotated[str, Field(pattern=r"^\d{4}-\d{2}-\d{2}$", description="Date
 
 
 def register(mcp: MCPServer, ctx: AdoptTools) -> None:
-    def require_writes() -> None:
-        if not ctx.settings.allow_writes:
-            raise AdoptError(
-                "Writes are off for this MCP server, so nothing was changed. To allow changes, "
-                "restart it with ADOPT_MCP_ALLOW_WRITES=1."
-            )
+    require_writes = ctx.require_writes
 
     def path(ws: str, tail: str) -> str:
         return f"{BOOKS}/{ws}/{tail}"

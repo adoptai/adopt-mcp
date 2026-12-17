@@ -31,6 +31,15 @@ def compact(value: Any) -> Any:
 
 
 READ = ToolAnnotations(read_only_hint=True, destructive_hint=False, idempotent_hint=True, open_world_hint=True)
+# A write that can be repeated safely or undone in Adopt.
+WRITE = ToolAnnotations(read_only_hint=False, destructive_hint=False, idempotent_hint=True, open_world_hint=True)
+# A write that cannot be taken back from here: it posts, sends or writes off.
+FINAL = ToolAnnotations(read_only_hint=False, destructive_hint=True, idempotent_hint=False, open_world_hint=True)
+
+WRITES_OFF = (
+    "Writes are off for this MCP server, so nothing was changed. To allow changes, "
+    "restart it with ADOPT_MCP_ALLOW_WRITES=1."
+)
 
 
 class AdoptTools:
@@ -68,6 +77,26 @@ class AdoptTools:
 
     def entity(self, entity_id: Optional[str]) -> Optional[str]:
         return entity_id or self.settings.entity_id
+
+    def require_writes(self) -> None:
+        """Refuse a write unless the server was started with writes on."""
+        if not self.settings.allow_writes:
+            raise AdoptError(WRITES_OFF)
+
+    def path(self, ws: str, tail: str) -> str:
+        return f"{BOOKS}/{ws}/{tail}"
+
+    async def write(self, tail: str, body: Optional[dict] = None, workstream_id: Optional[str] = None) -> Any:
+        """Gate, resolve the workstream, then POST to /v1/org/books/{ws}/{tail}."""
+        self.require_writes()
+        ws = await self.workstream(workstream_id)
+        return await self.client.post(self.path(ws, tail), json=body if body is not None else {})
+
+    def require_entity(self, entity_id: Optional[str]) -> str:
+        eid = self.entity(entity_id)
+        if not eid:
+            raise AdoptError("Pass entity_id (from books_list_entities); no default entity is configured.")
+        return eid
 
 
 def tool_errors(fn: Callable[..., Awaitable[Any]]) -> Callable[..., Awaitable[Any]]:
