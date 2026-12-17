@@ -1,0 +1,28 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "adopt-mcp"
+version = "0.1.0"
+description = "MCP server for the Adopt platform (Books, Fino, AR/AP, financials)"
+requires-python = ">=3.11"
+dependencies = [
+  "mcp>=2.3",
+  "httpx>=0.28",
+]
+
+[project.optional-dependencies]
+dev = ["pytest", "pytest-asyncio", "respx"]
+
+[project.scripts]
+adopt-mcp = "adopt_mcp.server:main"
+adopt-mcp-login = "adopt_mcp.login:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+testpaths = ["tests"]
