@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "adopt": {
+      "command": "/path/to/adopt-mcp/.venv/bin/adopt-mcp",
+      "args": []
+    }
+  }
+}
