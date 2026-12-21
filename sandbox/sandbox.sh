@@ -49,7 +49,7 @@ cmd_clean_check() {
 }
 
 cmd_install() {
-  local ref="${1:?give a branch or tag, e.g. sandbox.sh install feat/adopt-mcp}"
+  local ref="${1:?give a branch or tag, e.g. sandbox.sh install main}"
   # The repo is private. The GitHub token is handed to git for this one command
   # through the environment; it is not written into the container or the image.
   local token="${GH_TOKEN:-$(gh auth token)}"

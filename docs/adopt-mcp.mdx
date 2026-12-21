@@ -27,17 +27,17 @@ It is a small program that runs on your own computer. Your assistant talks to it
     pipx installs the program in its own space and puts two commands on your path: `adopt-mcp` and `adopt-mcp-login`.
 
     ```bash
-    pipx install "git+https://github.com/adoptai/adopt-mcp@feat/adopt-mcp"
+    pipx install git+https://github.com/adoptai/adopt-mcp
     ```
 
-    During early access the program is installed from the `feat/adopt-mcp` branch. To update later, run `pipx reinstall adopt-mcp`.
+    To update later, run `pipx reinstall adopt-mcp`.
   </Tab>
 
   <Tab title="From Source">
     Use this if you want to read or change the code.
 
     ```bash
-    git clone --branch feat/adopt-mcp https://github.com/adoptai/adopt-mcp
+    git clone https://github.com/adoptai/adopt-mcp
     cd adopt-mcp
     python3 -m venv .venv
     .venv/bin/pip install -e .
@@ -333,7 +333,7 @@ The repository includes a sandbox: a Docker container with only Python, git and 
 
 ```bash
 sandbox/sandbox.sh up
-sandbox/sandbox.sh install feat/adopt-mcp
+sandbox/sandbox.sh install main
 sandbox/sandbox.sh login --api-url https://<your-adopt-api-address>
 sandbox/sandbox.sh test --workstream "<client name>"
 ```

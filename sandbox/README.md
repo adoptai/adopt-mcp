@@ -10,7 +10,7 @@ login`). Run from the repo root:
 ```bash
 sandbox/sandbox.sh up                         # fresh, empty container
 sandbox/sandbox.sh clean-check                # proves nothing is preset
-sandbox/sandbox.sh install feat/adopt-mcp     # pipx install from a branch or tag
+sandbox/sandbox.sh install main               # pipx install from a branch or tag
 sandbox/sandbox.sh check                      # "Not ready": no address, no login
 sandbox/sandbox.sh login --api-url https://<your Adopt API address>
 sandbox/sandbox.sh check                      # "Ready."
