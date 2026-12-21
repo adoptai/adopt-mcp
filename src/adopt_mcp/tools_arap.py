@@ -25,7 +25,7 @@ def register(mcp: MCPServer, ctx: AdoptTools) -> None:
         """Receivables overview: total open, overdue and aging buckets, expected
         cash, and what the collections agent is doing."""
         ws = await ctx.workstream(workstream_id)
-        return await ctx.client.get(path(ws, "ar/overview"), entity_id=ctx.entity(entity_id), period=period)
+        return await ctx.client.get(path(ws, "ar/overview"), entity_id=await ctx.resolve_entity(entity_id, workstream_id), period=period)
 
     @mcp.tool(annotations=READ)
     @tool_errors
@@ -33,7 +33,7 @@ def register(mcp: MCPServer, ctx: AdoptTools) -> None:
         """Receivables summary figures: open invoices, overdue amount, DSO and
         unapplied cash."""
         ws = await ctx.workstream(workstream_id)
-        return await ctx.client.get(path(ws, "ar/summary"), entity_id=ctx.entity(entity_id), period=period)
+        return await ctx.client.get(path(ws, "ar/summary"), entity_id=await ctx.resolve_entity(entity_id, workstream_id), period=period)
 
     @mcp.tool(annotations=READ)
     @tool_errors
@@ -55,7 +55,7 @@ def register(mcp: MCPServer, ctx: AdoptTools) -> None:
         collection status."""
         ws = await ctx.workstream(workstream_id)
         return await ctx.client.get(
-            path(ws, "ar/invoices"), entity_id=ctx.entity(entity_id), bucket=bucket, customer_id=customer_id,
+            path(ws, "ar/invoices"), entity_id=await ctx.resolve_entity(entity_id, workstream_id), bucket=bucket, customer_id=customer_id,
             aging=aging, q=q, period=period, sort=sort, direction=direction, limit=limit, offset=offset,
         )
 
@@ -74,7 +74,7 @@ def register(mcp: MCPServer, ctx: AdoptTools) -> None:
         """Customers with their open balance, overdue amount and payment behaviour."""
         ws = await ctx.workstream(workstream_id)
         return await ctx.client.get(
-            path(ws, "ar/customers"), entity_id=ctx.entity(entity_id), q=q, period=period,
+            path(ws, "ar/customers"), entity_id=await ctx.resolve_entity(entity_id, workstream_id), q=q, period=period,
             sort=sort, direction=direction, limit=limit, offset=offset,
         )
 
@@ -84,7 +84,7 @@ def register(mcp: MCPServer, ctx: AdoptTools) -> None:
         """Incoming payments (bank deposits) not yet matched to an invoice, with
         the suggested match when there is one."""
         ws = await ctx.workstream(workstream_id)
-        return await ctx.client.get(path(ws, "ar/cash/unapplied"), entity_id=ctx.entity(entity_id), period=period)
+        return await ctx.client.get(path(ws, "ar/cash/unapplied"), entity_id=await ctx.resolve_entity(entity_id, workstream_id), period=period)
 
     # -- AP ------------------------------------------------------------------
     @mcp.tool(annotations=READ)
@@ -93,7 +93,7 @@ def register(mcp: MCPServer, ctx: AdoptTools) -> None:
         """Payables overview: open and overdue bills, aging, what is due soon and
         what waits for approval."""
         ws = await ctx.workstream(workstream_id)
-        return await ctx.client.get(path(ws, "ap/overview"), entity_id=ctx.entity(entity_id), period=period)
+        return await ctx.client.get(path(ws, "ap/overview"), entity_id=await ctx.resolve_entity(entity_id, workstream_id), period=period)
 
     @mcp.tool(annotations=READ)
     @tool_errors
@@ -114,7 +114,7 @@ def register(mcp: MCPServer, ctx: AdoptTools) -> None:
         """Vendor bills with amount, balance, due date and status."""
         ws = await ctx.workstream(workstream_id)
         return await ctx.client.get(
-            path(ws, "ap/bills"), entity_id=ctx.entity(entity_id), bucket=bucket, vendor_id=vendor_id,
+            path(ws, "ap/bills"), entity_id=await ctx.resolve_entity(entity_id, workstream_id), bucket=bucket, vendor_id=vendor_id,
             aging=aging, q=q, period=period, sort=sort, direction=direction, limit=limit, offset=offset,
         )
 
@@ -133,7 +133,7 @@ def register(mcp: MCPServer, ctx: AdoptTools) -> None:
         """Vendors with their open balance and spend."""
         ws = await ctx.workstream(workstream_id)
         return await ctx.client.get(
-            path(ws, "ap/vendors"), entity_id=ctx.entity(entity_id), q=q, period=period,
+            path(ws, "ap/vendors"), entity_id=await ctx.resolve_entity(entity_id, workstream_id), q=q, period=period,
             sort=sort, direction=direction, limit=limit, offset=offset,
         )
 
@@ -143,6 +143,6 @@ def register(mcp: MCPServer, ctx: AdoptTools) -> None:
         """Bills and receipts that arrived by email or upload and are being read
         or wait for review before they become bills."""
         ws = await ctx.workstream(workstream_id)
-        summary = await ctx.client.get(path(ws, "ap/incoming/summary"), entity_id=ctx.entity(entity_id))
-        items = await ctx.client.get(path(ws, "ap/incoming"), entity_id=ctx.entity(entity_id))
+        summary = await ctx.client.get(path(ws, "ap/incoming/summary"), entity_id=await ctx.resolve_entity(entity_id, workstream_id))
+        items = await ctx.client.get(path(ws, "ap/incoming"), entity_id=await ctx.resolve_entity(entity_id, workstream_id))
         return {"summary": summary, "documents": items}

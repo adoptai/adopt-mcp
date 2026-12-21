@@ -11,7 +11,7 @@ from pydantic import Field
 from .core import BOOKS, READ, AdoptTools, tool_errors
 
 WorkstreamId = Annotated[Optional[str], Field(description="Books workstream ID. Omit to use the configured one.")]
-EntityId = Annotated[Optional[str], Field(description="Legal entity ID (see books_list_entities). Omit for the configured entity or the whole workstream.")]
+EntityId = Annotated[Optional[str], Field(description="Legal entity ID (see books_list_entities). Leave out when the books have one entity or a default is saved; with several entities and no default, the tool refuses and lists them.")]
 Month = Annotated[Optional[str], Field(description="Month as YYYY-MM.", pattern=r"^\d{4}-(0[1-9]|1[0-2])$")]
 IsoDate = Annotated[Optional[str], Field(description="Date as YYYY-MM-DD.", pattern=r"^\d{4}-\d{2}-\d{2}$")]
 Limit = Annotated[int, Field(ge=1, le=200, description="Rows per page, 1 to 200.")]
@@ -31,7 +31,7 @@ def register(mcp: MCPServer, ctx: AdoptTools) -> None:
         categorizer's recent runs. Reading it moves the caller's 'last visit'
         marker, as opening the page does."""
         ws = await ctx.workstream(workstream_id)
-        return await ctx.client.get(ws_path(ws, "overview"), month=month, entity_id=ctx.entity(entity_id))
+        return await ctx.client.get(ws_path(ws, "overview"), month=month, entity_id=await ctx.resolve_entity(entity_id, workstream_id))
 
     @mcp.tool(annotations=READ)
     @tool_errors
@@ -91,7 +91,7 @@ def register(mcp: MCPServer, ctx: AdoptTools) -> None:
             date_from = "2000-01-01"
         return await ctx.client.get(
             ws_path(ws, "transactions"),
-            entity_id=ctx.entity(entity_id), month=month, date_from=date_from, date_to=date_to,
+            entity_id=await ctx.resolve_entity(entity_id, workstream_id), month=month, date_from=date_from, date_to=date_to,
             status=status, q=q, source=source, category=category, account_id=account_id, queue=queue,
             needs_category="true" if needs_category else None,
             needs_account="true" if needs_account else None,
@@ -105,7 +105,7 @@ def register(mcp: MCPServer, ctx: AdoptTools) -> None:
         """Recent activity on transactions: what was categorized, confirmed or
         posted, and by whom (person or agent)."""
         ws = await ctx.workstream(workstream_id)
-        return await ctx.client.get(ws_path(ws, "transactions/activity"), entity_id=ctx.entity(entity_id))
+        return await ctx.client.get(ws_path(ws, "transactions/activity"), entity_id=await ctx.resolve_entity(entity_id, workstream_id))
 
     @mcp.tool(annotations=READ)
     @tool_errors
@@ -119,7 +119,7 @@ def register(mcp: MCPServer, ctx: AdoptTools) -> None:
         """Balance sheet: assets, liabilities and equity as of a date."""
         ws = await ctx.workstream(workstream_id)
         return await ctx.client.get(
-            ws_path(ws, "financials/balance-sheet"), entity_id=ctx.entity(entity_id), as_of=as_of,
+            ws_path(ws, "financials/balance-sheet"), entity_id=await ctx.resolve_entity(entity_id, workstream_id), as_of=as_of,
             period_from=period_from, period="fiscal_ytd" if fiscal_ytd else None,
         )
 
@@ -136,7 +136,7 @@ def register(mcp: MCPServer, ctx: AdoptTools) -> None:
         for a date range."""
         ws = await ctx.workstream(workstream_id)
         return await ctx.client.get(
-            ws_path(ws, "financials/income-statement"), entity_id=ctx.entity(entity_id),
+            ws_path(ws, "financials/income-statement"), entity_id=await ctx.resolve_entity(entity_id, workstream_id),
             date_from=date_from, date_to=date_to, period="fiscal_ytd" if fiscal_ytd else None,
         )
 
@@ -153,7 +153,7 @@ def register(mcp: MCPServer, ctx: AdoptTools) -> None:
         a date range."""
         ws = await ctx.workstream(workstream_id)
         return await ctx.client.get(
-            ws_path(ws, "financials/cash-flow"), entity_id=ctx.entity(entity_id),
+            ws_path(ws, "financials/cash-flow"), entity_id=await ctx.resolve_entity(entity_id, workstream_id),
             date_from=date_from, date_to=date_to, period="fiscal_ytd" if fiscal_ytd else None,
         )
 
@@ -163,15 +163,15 @@ def register(mcp: MCPServer, ctx: AdoptTools) -> None:
         """Whether the ledger is ready to produce statements, and what is
         missing (chart of accounts, opening balances, unposted items)."""
         ws = await ctx.workstream(workstream_id)
-        return await ctx.client.get(ws_path(ws, "ledger/readiness"), entity_id=ctx.entity(entity_id))
+        return await ctx.client.get(ws_path(ws, "ledger/readiness"), entity_id=await ctx.resolve_entity(entity_id, workstream_id))
 
     @mcp.tool(annotations=READ)
     @tool_errors
-    async def books_list_bank_accounts(full: Full = False, workstream_id: WorkstreamId = None) -> dict:
-        """Bank and card accounts in the books, with their source and the
+    async def books_list_bank_accounts(entity_id: EntityId = None, full: Full = False, workstream_id: WorkstreamId = None) -> dict:
+        """One entity's bank and card accounts, with their source and the
         chart-of-accounts account each one maps to."""
         ws = await ctx.workstream(workstream_id)
-        body = await ctx.client.get(ws_path(ws, "bank-accounts"))
+        body = await ctx.client.get(ws_path(ws, "bank-accounts"), entity_id=await ctx.resolve_entity(entity_id, workstream_id))
         return body if isinstance(body, dict) else {"bank_accounts": body}
 
     @mcp.tool(annotations=READ)

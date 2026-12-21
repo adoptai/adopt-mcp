@@ -28,7 +28,7 @@ def register(mcp: MCPServer, ctx: AdoptTools) -> None:
         (reviewers, deadlines, versions). The checklist template is left out
         unless include_checklist is true."""
         ws = await ctx.workstream(workstream_id)
-        body = await ctx.client.get(path(ws, "profile"), entity_id=ctx.entity(entity_id))
+        body = await ctx.client.get(path(ws, "profile"), entity_id=await ctx.resolve_entity(entity_id, workstream_id))
         if not include_checklist and isinstance(body, dict) and "bundle" in body:
             bundle = body.pop("bundle")
             body["checklist"] = "omitted; call again with include_checklist=true" if bundle else None
@@ -40,7 +40,7 @@ def register(mcp: MCPServer, ctx: AdoptTools) -> None:
         """Close periods (months) with their status: not started, in progress,
         in review, locked."""
         ws = await ctx.workstream(workstream_id)
-        body = await ctx.client.get(path(ws, "periods"), entity_id=ctx.entity(entity_id))
+        body = await ctx.client.get(path(ws, "periods"), entity_id=await ctx.resolve_entity(entity_id, workstream_id))
         return body if isinstance(body, dict) else {"periods": body}
 
     @mcp.tool(annotations=READ)
@@ -49,7 +49,7 @@ def register(mcp: MCPServer, ctx: AdoptTools) -> None:
         """One month's close: progress, tasks and reconciliations by status, what
         needs the viewer, and the run ID for that month."""
         ws = await ctx.workstream(workstream_id)
-        return await ctx.client.get(path(ws, "overview"), period=period, entity_id=ctx.entity(entity_id))
+        return await ctx.client.get(path(ws, "overview"), period=period, entity_id=await ctx.resolve_entity(entity_id, workstream_id))
 
     @mcp.tool(annotations=READ)
     @tool_errors
@@ -57,14 +57,14 @@ def register(mcp: MCPServer, ctx: AdoptTools) -> None:
         """Headline figures for one month's close: done versus open items,
         blockers and days to deadline."""
         ws = await ctx.workstream(workstream_id)
-        return await ctx.client.get(path(ws, "summary"), period=period, entity_id=ctx.entity(entity_id))
+        return await ctx.client.get(path(ws, "summary"), period=period, entity_id=await ctx.resolve_entity(entity_id, workstream_id))
 
     @mcp.tool(annotations=READ)
     @tool_errors
     async def close_list_tasks(run_id: RunId, entity_id: EntityId = None, workstream_id: WorkstreamId = None) -> dict:
         """Checklist tasks in a close run, with owner, status and due date."""
         ws = await ctx.workstream(workstream_id)
-        body = await ctx.client.get(path(ws, "tasks"), run_id=run_id, entity_id=ctx.entity(entity_id))
+        body = await ctx.client.get(path(ws, "tasks"), run_id=run_id, entity_id=await ctx.resolve_entity(entity_id, workstream_id))
         return body if isinstance(body, dict) else {"tasks": body}
 
     @mcp.tool(annotations=READ)
@@ -73,5 +73,5 @@ def register(mcp: MCPServer, ctx: AdoptTools) -> None:
         """Account reconciliations in a close run: ledger versus statement
         balance, difference and status."""
         ws = await ctx.workstream(workstream_id)
-        body = await ctx.client.get(path(ws, "recons"), run_id=run_id, entity_id=ctx.entity(entity_id))
+        body = await ctx.client.get(path(ws, "recons"), run_id=run_id, entity_id=await ctx.resolve_entity(entity_id, workstream_id))
         return body if isinstance(body, dict) else {"reconciliations": body}

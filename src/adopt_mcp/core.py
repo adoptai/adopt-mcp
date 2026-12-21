@@ -51,6 +51,7 @@ class AdoptTools:
         self._transport = transport
         self._client: Optional[AdoptClient] = None
         self._workstream: Optional[str] = settings.workstream_id
+        self._entities: dict[str, list[dict]] = {}  # per workstream, read once
 
     @property
     def client(self) -> AdoptClient:
@@ -79,8 +80,37 @@ class AdoptTools:
             + "; ".join(options)
         )
 
-    def entity(self, entity_id: Optional[str]) -> Optional[str]:
-        return entity_id or self.settings.entity_id
+    async def resolve_entity(self, entity_id: Optional[str] = None, workstream_id: Optional[str] = None) -> str:
+        """The entity a tool acts on. Never guessed in silence:
+
+        1. the entity_id passed to the tool;
+        2. the entity saved in the configuration, when the call is for the
+           configured workstream (a saved entity belongs to one workstream);
+        3. the workstream's only entity, when it has exactly one.
+
+        With several entities and none named, the tool fails and lists them.
+        """
+        if entity_id:
+            return entity_id
+        ws = await self.workstream(workstream_id)
+        saved, saved_ws = self.settings.entity_id, self.settings.workstream_id
+        if saved and (not saved_ws or saved_ws == ws):
+            return saved
+        entities = self._entities.get(ws)
+        if entities is None:
+            body = await self.client.get(f"{BOOKS}/{ws}/entities", heal="false")
+            rows = body.get("entities") if isinstance(body, dict) else body
+            entities = [e for e in (rows or []) if isinstance(e, dict) and e.get("id")]
+            self._entities[ws] = entities
+        if len(entities) == 1:
+            return entities[0]["id"]
+        if not entities:
+            raise AdoptError("These books have no entity yet, so there is nothing to read or change. Add one in Adopt first.")
+        options = "; ".join(f"{e.get('name') or 'Unnamed'} ({e['id']})" for e in entities)
+        raise AdoptError(
+            f"These books have {len(entities)} entities and none was chosen, so nothing was read or changed. "
+            f"Pass entity_id. Options: {options}"
+        )
 
     def require_writes(self) -> None:
         """Refuse a write unless the server was started with writes on."""
@@ -95,13 +125,6 @@ class AdoptTools:
         self.require_writes()
         ws = await self.workstream(workstream_id)
         return await self.client.post(self.path(ws, tail), json=body if body is not None else {})
-
-    def require_entity(self, entity_id: Optional[str]) -> str:
-        ConfigValidator(self.settings).require()  # an incomplete setup is the first thing to say
-        eid = self.entity(entity_id)
-        if not eid:
-            raise AdoptError("Pass entity_id (from books_list_entities); no default entity is configured.")
-        return eid
 
 
 def tool_errors(fn: Callable[..., Awaitable[Any]]) -> Callable[..., Awaitable[Any]]:

@@ -40,7 +40,9 @@ def register(mcp: MCPServer, ctx: AdoptTools) -> None:
         """Run automatic cash application: match inbound receipts to open
         invoices and post the confident matches, as the AR agent does. Requires
         writes to be enabled; only run it when the user asks."""
-        return await ctx.write("ar/cash-application/run", {"entity_id": ctx.entity(entity_id)}, workstream_id)
+        ctx.require_writes()  # before the entity lookup: a refused write sends nothing
+        eid = await ctx.resolve_entity(entity_id, workstream_id)
+        return await ctx.write("ar/cash-application/run", {"entity_id": eid}, workstream_id)
 
     @mcp.tool(annotations=FINAL)
     @tool_errors

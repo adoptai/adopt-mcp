@@ -48,7 +48,7 @@ def register(mcp: MCPServer, ctx: AdoptTools) -> None:
         """Recent Update ledger runs, newest first, with their status
         (queued, running, succeeded, failed, stalled)."""
         ws = await ctx.workstream(workstream_id)
-        return await ctx.client.get(ctx.path(ws, "ledger/projections"), entity_id=ctx.entity(entity_id), limit=limit)
+        return await ctx.client.get(ctx.path(ws, "ledger/projections"), entity_id=await ctx.resolve_entity(entity_id, workstream_id), limit=limit)
 
     @mcp.tool(annotations=READ)
     @tool_errors
@@ -73,7 +73,8 @@ def register(mcp: MCPServer, ctx: AdoptTools) -> None:
         QuickBooks. Check books_get_ledger_readiness first; a run is refused
         while another is in flight. Safe to repeat. Requires writes to be
         enabled; only run it when the user asks to update the ledger."""
-        eid = ctx.require_entity(entity_id)
+        ctx.require_writes()  # before the entity lookup: a refused write sends nothing
+        eid = await ctx.resolve_entity(entity_id, workstream_id)
         started = await ctx.write("ledger/projections", {"entity_id": eid, "months": months or []}, workstream_id)
         run_id = started.get("run_id") if isinstance(started, dict) else None
         if not run_id or wait_seconds == 0:

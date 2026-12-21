@@ -23,7 +23,7 @@ CASES = [
     ("books_get_cash_flow", {"date_from": "2026-01-01", "date_to": "2026-11-30"}, f"{B}/financials/cash-flow",
      {"date_from": "2026-01-01", "date_to": "2026-11-30", "entity_id": ENTITY}),
     ("books_get_ledger_readiness", {}, f"{B}/ledger/readiness", {"entity_id": ENTITY}),
-    ("books_list_bank_accounts", {}, f"{B}/bank-accounts", {}),
+    ("books_list_bank_accounts", {}, f"{B}/bank-accounts", {"entity_id": ENTITY}),
     ("ar_get_overview", {}, f"{B}/ar/overview", {"entity_id": ENTITY}),
     ("ar_get_summary", {"period": "2026-11"}, f"{B}/ar/summary", {"entity_id": ENTITY, "period": "2026-11"}),
     ("ar_list_invoices", {"bucket": "overdue"}, f"{B}/ar/invoices", {"bucket": "overdue", "limit": "20", "offset": "0", "entity_id": ENTITY}),
@@ -71,9 +71,10 @@ async def test_read_tools_never_write(server, api):
 async def test_workstream_resolves_from_client(api):
     server = build_server(Settings(api_url=API, client_id="c", secret="s"))
     api.get("/v1/org/books/client").respond(200, json={"workstream": {"id": "ws-auto"}, "multiple": False})
+    api.get("/v1/org/books/ws-auto/entities").respond(200, json={"entities": [{"id": "only-one", "name": "Acme Inc"}]})
     route = api.get("/v1/org/books/ws-auto/overview").respond(200, json={"ok": True})
     await call(server, "books_get_overview")
-    assert route.called
+    assert route.calls.last.request.url.params["entity_id"] == "only-one"
 
 
 async def test_several_workstreams_ask_for_one(api):

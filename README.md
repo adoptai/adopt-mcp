@@ -83,6 +83,11 @@ Any client that speaks streamable HTTP: `adopt-mcp --http` serves
 | Writes: review (gated) | `books_set_category`, `books_confirm_transactions`, `ar_record_promise`, `ar_mark_disputed`, `ar_resolve_dispute`, `ar_pause_customer`, `ar_unpause_customer`, `ar_mark_touch_sent`, `ar_discard_touch`, `ar_cancel_send`, `ar_complete_task`, `ap_mark_not_bill_payment` |
 | Writes: final (gated, destructive) | `books_update_ledger`, `ar_run_cash_application`, `ar_apply_cash`, `ar_resolve_cash`, `ar_reverse_cash_application`, `ar_write_off_invoice`, `ap_approve_vendor`, `ap_release_bill`, `ap_retry_bill`, `ar_send_touch` |
 
+Entity: tools that work on one legal entity take `entity_id`. Leave it out when
+the books have a single entity (it is found and used) or you saved a default
+with `adopt-mcp-login --entity-id`. With several entities and none chosen, the
+tool refuses and lists them. A saved entity is only used for its own workstream.
+
 Results are compact by default: empty fields and the source system's raw
 record are dropped. List tools take `full: true` for everything.
 `books_list_transactions` covers the current month unless you pass a month or

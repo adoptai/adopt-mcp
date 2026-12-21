@@ -33,7 +33,7 @@ def register(mcp: MCPServer, ctx: AdoptTools) -> None:
         """Open AR tasks the agent raised for a person, with who they are
         assigned to."""
         ws = await ctx.workstream(workstream_id)
-        return await ctx.client.get(ctx.path(ws, "ar/tasks"), entity_id=ctx.entity(entity_id))
+        return await ctx.client.get(ctx.path(ws, "ar/tasks"), entity_id=await ctx.resolve_entity(entity_id, workstream_id))
 
     @mcp.tool(annotations=READ)
     @tool_errors

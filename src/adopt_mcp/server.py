@@ -32,10 +32,12 @@ from .core import BOOKS, READ, AdoptTools, tool_errors
 INSTRUCTIONS = """\
 Tools for the Adopt platform: Books (bookkeeping), the Fino finance agent, AR,
 AP, the close and financial statements. Books data lives in a workstream (the
-client's books) and may hold several legal entities; most tools take an
-optional entity_id and default to the configured one. Start with adopt_whoami,
-then books_get_client to find the workstream and books_list_entities for the
-entities. Amounts are in the entity's currency; never add figures across
+client's books) and may hold several legal entities. Tools that work on one
+entity take entity_id; leave it out when the books have a single entity or a
+default is saved. With several entities and none chosen a tool refuses and
+lists them: ask the user which one, never pick for them. Start with
+adopt_whoami, then books_get_client to find the workstream and
+books_list_entities for the entities. Amounts are in the entity's currency; never add figures across
 currencies. Write tools refuse unless writes are enabled on the server; never
 enable them or retry a write without the user's say-so.
 """
