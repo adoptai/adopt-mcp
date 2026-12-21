@@ -99,12 +99,19 @@ in_accounting, in_ledger (posted), excluded.
 
 Off by default. Every write tool refuses with "Writes are off" until the server
 runs with `ADOPT_MCP_ALLOW_WRITES=1` (or `"allow_writes": true` in the
-credentials file). MCP clients do not pass your shell environment to the
-server, so set it in the client config, e.g. for Claude Code:
+credentials file). Set it in the client config, e.g. for Claude Code:
 
 ```bash
 claude mcp add --scope user adopt -e ADOPT_MCP_ALLOW_WRITES=1 -- /path/to/adopt-mcp/.venv/bin/adopt-mcp
 ```
+
+Whether a variable exported in your shell reaches the server depends on the
+client. Claude Code passes its terminal's environment to stdio servers
+(checked 2026-12-21): `export ADOPT_MCP_ALLOW_WRITES=1` turns writes on for a
+Claude Code session started from that terminal, so never put it in a shell
+profile. The MCP SDK's own client passes only a short safe list, which is why
+the scripts here forward `ADOPT_*` themselves. `adopt_whoami` and
+`adopt-mcp --check` both say whether writes are on.
 
 Final writes are marked destructive, so clients ask before each call. They
 post or send something the MCP cannot take back:

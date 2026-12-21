@@ -33,7 +33,7 @@ def _show(result) -> str:
 async def main(argv: list[str]) -> int:
     params = StdioServerParameters(
         command=str(ROOT / ".venv/bin/adopt-mcp"), args=[],
-        # MCP clients pass only a safe default environment; forward ours.
+        # The MCP SDK client passes only a safe default environment; forward ours.
         env={k: v for k, v in os.environ.items() if k.startswith("ADOPT_")},
     )
     async with Client(params, read_timeout_seconds=180) as client:
