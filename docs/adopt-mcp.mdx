@@ -178,16 +178,46 @@ There are two places, and the first one wins:
 1. **Environment variables** given to the Adopt MCP when your assistant starts it
 2. **The credentials file** written by `adopt-mcp-login`
 
-The reliable way to set an environment variable is the `env` block of the server entry in your assistant's MCP configuration, shown below.
+The reliable way to set an environment variable is the `env` block of the server entry in your assistant's MCP configuration. The examples in the next section show it.
 
 <Warning>
   Some assistants also pass along the environment of the terminal they were started from. Claude Code does: a setting you `export` in a terminal reaches the Adopt MCP in a Claude Code session started from that terminal. That includes `ADOPT_MCP_ALLOW_WRITES`, so do not export it in your shell profile. Apps opened from the Dock or Start menu usually do not see your terminal's settings.
 </Warning>
 
+### Choosing the Books and the Company
+
+Most tools need to know which client's books (the *workstream*) and which company (the *entity*) you mean. The Adopt MCP never guesses in silence. Which of these three cases is yours?
+
+#### Example 1: One Set of Books, One Company
+
+This is most people. You set nothing. The Adopt MCP finds your books and your company by itself, and Step 4 is all the configuration you need.
+
+> **You:** What is my open receivables balance?
+>
+> **Assistant:** You have $5,281.52 open across 20 invoices, all of it overdue.
+
+#### Example 2: An Accounting Firm With Several Clients
+
+Maria's login can see the books of three clients: Acme Holdings, Beta Foods and Cedar Dental. If she does not say which one, the tool stops, changes nothing, and lists them:
+
+```text
+This organisation has several Books workstreams; pass workstream_id. Options:
+Acme Holdings (3f2a9c1e-5b7d-4e8a-9c21-7d4e5f6a8b90); Beta Foods (8c41d7a2-0e6b-4f39-b5d8-1a2b3c4d5e6f);
+Cedar Dental (d92b6e10-47ac-4c05-8f3e-9b8a7c6d5e4f)
+```
+
+**The simple way: name the client in the request.** Nothing to configure, and it works for every client.
+
+> **You:** For Beta Foods, show this month's transactions that still need a category.
+
+**If she works on one client most of the time: save it as the default.** She copies that client's ID from the list above and adds it to the server entry. Requests that do not name a client then use Acme Holdings; naming another client still works.
+
 <CodeGroup>
   ```bash Claude Code
+  # Replace the entry from Step 4 with one that carries the default client
+  claude mcp remove adopt --scope user
   claude mcp add --scope user adopt \
-    -e ADOPT_WORKSTREAM_ID=<workstream-id> \
+    -e ADOPT_WORKSTREAM_ID=3f2a9c1e-5b7d-4e8a-9c21-7d4e5f6a8b90 \
     -- adopt-mcp
   ```
 
@@ -197,7 +227,7 @@ The reliable way to set an environment variable is the `env` block of the server
       "adopt": {
         "command": "/full/path/to/adopt-mcp",
         "env": {
-          "ADOPT_WORKSTREAM_ID": "<workstream-id>"
+          "ADOPT_WORKSTREAM_ID": "3f2a9c1e-5b7d-4e8a-9c21-7d4e5f6a8b90"
         }
       }
     }
@@ -209,20 +239,36 @@ The reliable way to set an environment variable is the `env` block of the server
   command = "adopt-mcp"
 
   [mcp_servers.adopt.env]
-  ADOPT_WORKSTREAM_ID = "<workstream-id>"
+  ADOPT_WORKSTREAM_ID = "3f2a9c1e-5b7d-4e8a-9c21-7d4e5f6a8b90"
   ```
 </CodeGroup>
 
-### Choosing the Books and the Company
+The IDs here are made up. To see yours, ask your assistant: "List my clients on Adopt with their IDs."
 
-Most tools need to know which client's books (the *workstream*) and which company (the *entity*) you mean. The Adopt MCP never guesses in silence:
+#### Example 3: One Client With Two Companies
 
-| You have | What happens |
-| :- | :- |
-| **One** workstream, **one** entity | Both are found for you. Nothing to configure. |
-| **Several** workstreams or entities | The tool stops, changes nothing, and lists the options. |
+Acme Holdings keeps two companies in its books: Acme US and Acme Brasil. A request that does not say which one stops the same way:
 
-When it lists the options, either name one in your request ("use the Acme Holdings entity") or save a default with `ADOPT_WORKSTREAM_ID` and `ADOPT_ENTITY_ID`.
+```text
+These books have 2 entities and none was chosen, so nothing was read or changed. Pass entity_id.
+Options: Acme US (5d7e2f90-1c3a-4b68-9e0f-a1b2c3d4e5f6); Acme Brasil (b04c8a37-6d2e-4f15-8a9b-0c1d2e3f4a5b)
+```
+
+Name the company in the request:
+
+> **You:** Show the balance sheet for Acme Brasil.
+
+Or save one as the default by adding `ADOPT_ENTITY_ID` next to `ADOPT_WORKSTREAM_ID`, the same way as in Example 2:
+
+```bash
+claude mcp remove adopt --scope user
+claude mcp add --scope user adopt \
+  -e ADOPT_WORKSTREAM_ID=3f2a9c1e-5b7d-4e8a-9c21-7d4e5f6a8b90 \
+  -e ADOPT_ENTITY_ID=5d7e2f90-1c3a-4b68-9e0f-a1b2c3d4e5f6 \
+  -- adopt-mcp
+```
+
+A saved company is only used for its own client's books. When you name a different client, the Adopt MCP looks up that client's companies instead.
 
 ## Allowing Changes
 
