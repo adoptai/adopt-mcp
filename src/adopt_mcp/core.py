@@ -9,7 +9,7 @@ from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import ToolAnnotations
 
 from .client import AdoptClient, AdoptError
-from .config import Settings
+from .config import ConfigError, ConfigValidator, Settings
 
 BOOKS = "/v1/org/books"
 
@@ -54,7 +54,10 @@ class AdoptTools:
 
     @property
     def client(self) -> AdoptClient:
+        """The API client. Refuses, naming every missing value, until the
+        configuration is complete: no tool reaches Adopt before that."""
         if self._client is None:
+            ConfigValidator(self.settings).require()
             self._client = AdoptClient(self.settings, transport=self._transport)
         return self._client
 
@@ -94,6 +97,7 @@ class AdoptTools:
         return await self.client.post(self.path(ws, tail), json=body if body is not None else {})
 
     def require_entity(self, entity_id: Optional[str]) -> str:
+        ConfigValidator(self.settings).require()  # an incomplete setup is the first thing to say
         eid = self.entity(entity_id)
         if not eid:
             raise AdoptError("Pass entity_id (from books_list_entities); no default entity is configured.")
@@ -109,7 +113,7 @@ def tool_errors(fn: Callable[..., Awaitable[Any]]) -> Callable[..., Awaitable[An
         try:
             result = await fn(*args, **kwargs)
             return result if kwargs.get("full") else compact(result)
-        except AdoptError as exc:
+        except (AdoptError, ConfigError) as exc:
             raise ToolError(str(exc)) from exc
         except httpx.HTTPError as exc:
             raise ToolError(f"Could not reach the Adopt API: {exc.__class__.__name__}: {exc}") from exc

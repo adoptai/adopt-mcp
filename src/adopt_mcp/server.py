@@ -11,10 +11,12 @@ are registered but refuse to run unless ADOPT_MCP_ALLOW_WRITES is on.
 from __future__ import annotations
 
 import argparse
+import asyncio
 import base64
 import importlib
 import logging
 import pkgutil
+import sys
 from importlib import resources
 from types import ModuleType
 from typing import Optional
@@ -23,7 +25,8 @@ import httpx
 from mcp.server.mcpserver import MCPServer
 from mcp.types import Icon
 
-from .config import Settings, load_settings
+from .client import AdoptError
+from .config import ConfigValidator, Settings, load_settings
 from .core import BOOKS, READ, AdoptTools, tool_errors
 
 INSTRUCTIONS = """\
@@ -99,14 +102,49 @@ def build_server(settings: Optional[Settings] = None, transport: Optional[httpx.
     return mcp
 
 
+def check(settings: Settings) -> int:
+    """`adopt-mcp --check`: say whether the configuration is complete and the login works."""
+    problems = ConfigValidator(settings).problems()
+    if problems:
+        print("Not ready. Missing or wrong:", file=sys.stderr)
+        for problem in problems:
+            print(f"- {problem}", file=sys.stderr)
+        return 2
+
+    async def who() -> dict:
+        ctx = AdoptTools(settings)
+        try:
+            await ctx.client.token()
+            return await ctx.client.post("/v1/users/validate-token")
+        finally:
+            await ctx.client.aclose()
+
+    try:
+        body = asyncio.run(who())
+    except (AdoptError, httpx.HTTPError) as exc:
+        print(f"Configuration is complete, but the login failed: {exc}", file=sys.stderr)
+        return 1
+    print(f"Ready. API {settings.api_url}, logged in as {body.get('user_email') or body.get('user_id')}, "
+          f"writes {'on' if settings.allow_writes else 'off'}.")
+    return 0
+
+
 def main(argv: Optional[list[str]] = None) -> None:
     parser = argparse.ArgumentParser(description="Adopt MCP server")
     parser.add_argument("--http", action="store_true", help="serve streamable HTTP instead of stdio")
     parser.add_argument("--port", type=int, default=8765)
+    parser.add_argument("--check", action="store_true", help="check the configuration and the login, then exit")
     args = parser.parse_args(argv)
     # httpx logs every request at INFO; keep stderr for real problems.
     logging.getLogger("httpx").setLevel(logging.WARNING)
-    server = build_server()
+    settings = load_settings()
+    if args.check:
+        raise SystemExit(check(settings))
+    # An incomplete setup still starts, so the AI app can show the reason: every
+    # tool refuses and names what is missing. It never falls back to a default.
+    for problem in ConfigValidator(settings).problems():
+        print(f"adopt-mcp: not set up: {problem}", file=sys.stderr)
+    server = build_server(settings)
     if args.http:
         server.run("streamable-http", host="127.0.0.1", port=args.port)
     else:

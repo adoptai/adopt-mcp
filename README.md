@@ -4,8 +4,8 @@ MCP server for the Adopt platform: Books, Fino, AR/AP, the close and financial
 statements. Lets Claude, Codex, Gemini or any MCP client read (and later manage)
 what is in Adopt.
 
-Status: 30 read tools for every Books section and Fino, tested live on
-staging. 7 write tools, which refuse to run unless writes are enabled.
+Status: 60 tools (36 reads, 2 Fino, 22 writes that refuse unless writes are
+enabled). Tested live on Adopt staging only.
 
 ## Setup
 
@@ -17,21 +17,32 @@ cd ~/dev/adopt-mcp
 
 ## Log in
 
-1. In Adopt (staging: https://staging-adopt-frontend-adopt-dev-ws-3000.adopt.ai/zapi),
-   create a personal access token. Copy the client ID and secret.
+The MCP assumes no environment. You must give it the address of the Adopt API
+you mean (staging, production, a local stack) and a login for it.
+
+1. In that Adopt environment, open the `/zapi` page and create a personal
+   access token. Copy the client ID and secret.
 2. Run, in your own terminal:
 
 ```bash
-~/dev/adopt-mcp/.venv/bin/adopt-mcp-login
+~/dev/adopt-mcp/.venv/bin/adopt-mcp-login --api-url https://<your Adopt API address>
 ```
 
-It asks for the client ID and the secret (hidden), checks them against the API,
-and saves them to `~/.config/adopt-mcp/credentials.json` (readable by you only).
-Options: `--api-url` (default: staging backend), `--workstream-id`, `--entity-id`.
+It asks for the client ID and the secret (hidden), checks them against that
+API, and saves all three to `~/.config/adopt-mcp/credentials.json` (readable by
+you only). Options: `--workstream-id`, `--entity-id`.
 
 Environment variables override the file: `ADOPT_API_URL`, `ADOPT_CLIENT_ID`,
 `ADOPT_CLIENT_SECRET`, `ADOPT_WORKSTREAM_ID`, `ADOPT_ENTITY_ID`,
-`ADOPT_MCP_CREDENTIALS` (file path).
+`ADOPT_MCP_TIMEOUT`, `ADOPT_MCP_CREDENTIALS` (file path).
+
+Required: the API address (https, or http for localhost) and the login. Until
+both are given and well formed, every tool refuses and lists what is missing;
+nothing falls back to a default. Check the setup at any time:
+
+```bash
+~/dev/adopt-mcp/.venv/bin/adopt-mcp --check
+```
 
 ## Connect a client
 

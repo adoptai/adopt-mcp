@@ -8,10 +8,11 @@ from __future__ import annotations
 import argparse
 import asyncio
 import getpass
+import os
 import sys
 
 from .client import AdoptClient, AdoptError
-from .config import DEFAULT_API_URL, Settings, credentials_path, save_credentials
+from .config import ConfigError, ConfigValidator, Settings, credentials_path, save_credentials
 
 
 async def _check(settings: Settings) -> dict:
@@ -25,10 +26,15 @@ async def _check(settings: Settings) -> dict:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--api-url", default=DEFAULT_API_URL)
+    parser.add_argument("--api-url", default=os.environ.get("ADOPT_API_URL"),
+                        help="Address of the Adopt API to use (or set ADOPT_API_URL). Required: there is no default.")
     parser.add_argument("--workstream-id")
     parser.add_argument("--entity-id")
     args = parser.parse_args(argv)
+
+    if not args.api_url:
+        print("Give the Adopt API address: adopt-mcp-login --api-url https://<your Adopt API>", file=sys.stderr)
+        return 2
 
     client_id = input("Client ID: ").strip()
     secret = getpass.getpass("Secret (hidden): ").strip()
@@ -38,7 +44,11 @@ def main(argv: list[str] | None = None) -> int:
 
     settings = Settings(api_url=args.api_url.rstrip("/"), client_id=client_id, secret=secret)
     try:
+        ConfigValidator(settings).require()
         who = asyncio.run(_check(settings))
+    except ConfigError as exc:
+        print(str(exc), file=sys.stderr)
+        return 2
     except AdoptError as exc:
         print(f"Could not log in: {exc}", file=sys.stderr)
         return 1
