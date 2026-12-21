@@ -1,0 +1,300 @@
+---
+title: "Adopt MCP"
+icon: "terminal"
+description: "Connect Claude, Codex, or any MCP client to your books in Adopt — install it, configure it, and decide what it may change."
+---
+
+The Adopt MCP lets the AI assistant you already use — Claude, Codex, Gemini — work with your books in Adopt. Ask it for your open receivables, last month's income statement, or the transactions still waiting for a category, and it reads the answer straight from Adopt. When you allow it, it can also make changes: confirm categories, apply cash, release a held bill.
+
+It is a small program that runs on your own computer. Your assistant talks to it through the Model Context Protocol (MCP), and it talks to Adopt through the same API the Adopt app uses, logged in as you.
+
+<Note>
+  The Adopt MCP is in early access. It is installed from a private repository, so you need access from your Adopt contact before you start.
+</Note>
+
+## What You'll Need Before You Start
+
+* An Adopt account with access to Books
+* The address of your Adopt API — your Adopt contact will give you this
+* Access to the `adoptai/adopt-mcp` repository on GitHub, and git signed in to GitHub on your computer (for example with `gh auth login`)
+* Python 3.11 or newer, and [pipx](https://pipx.pypa.io). Check with `python3 --version`: the Python that ships with macOS is older
+* An MCP client: Claude Code, Claude Desktop, Codex, or Gemini CLI
+
+## Step 1: Install the Adopt MCP
+
+<Tabs>
+  <Tab title="pipx (Recommended)">
+    pipx installs the program in its own space and puts two commands on your path: `adopt-mcp` and `adopt-mcp-login`.
+
+    ```bash
+    pipx install "git+https://github.com/adoptai/adopt-mcp@feat/adopt-mcp"
+    ```
+
+    During early access the program is installed from the `feat/adopt-mcp` branch. To update later, run `pipx reinstall adopt-mcp`.
+  </Tab>
+
+  <Tab title="From Source">
+    Use this if you want to read or change the code.
+
+    ```bash
+    git clone --branch feat/adopt-mcp https://github.com/adoptai/adopt-mcp
+    cd adopt-mcp
+    python3 -m venv .venv
+    .venv/bin/pip install -e .
+    ```
+
+    The commands are then at `.venv/bin/adopt-mcp` and `.venv/bin/adopt-mcp-login`.
+  </Tab>
+</Tabs>
+
+## Step 2: Create a Personal Token
+
+The Adopt MCP logs in as you, using a personal token.
+
+1. In Adopt, go to **Settings → Profile → Personal Tokens**
+2. Click **Generate Token**
+3. Copy the `clientId` and the `secret`
+
+<Note>
+  You can hold two personal tokens at a time, and each one expires. When yours expires, generate a new one and repeat Step 3.
+</Note>
+
+## Step 3: Log In
+
+Run the login command with your Adopt API address:
+
+```bash
+adopt-mcp-login --api-url https://<your-adopt-api-address>
+```
+
+It asks for the client ID and the secret (the secret stays hidden as you type), checks them against that address, and saves all three to `~/.config/adopt-mcp/credentials.json`. Only your user account can read that file.
+
+Then confirm everything is in place:
+
+```bash
+adopt-mcp --check
+```
+
+Before you log in, the same command answers `Not ready` and lists what is missing. After a good login it answers:
+
+```text
+Ready. API https://<your-adopt-api-address>, logged in as you@yourfirm.com, writes off.
+```
+
+## Step 4: Add It to Your AI Assistant
+
+<Tabs>
+  <Tab title="Claude Code">
+    ```bash
+    claude mcp add --scope user adopt -- adopt-mcp
+    ```
+
+    `--scope user` makes it available in every project. Check it with `claude mcp get adopt`.
+  </Tab>
+
+  <Tab title="Claude Desktop">
+    Open **Settings → Developer → Edit Config** and add the server to `claude_desktop_config.json`:
+
+    ```json
+    {
+      "mcpServers": {
+        "adopt": {
+          "command": "/full/path/to/adopt-mcp"
+        }
+      }
+    }
+    ```
+
+    Desktop apps do not read your terminal's path, so use the full path. Run `which adopt-mcp` to find it. Restart Claude Desktop afterwards.
+  </Tab>
+
+  <Tab title="Codex">
+    Add the server to `~/.codex/config.toml`:
+
+    ```toml
+    [mcp_servers.adopt]
+    command = "adopt-mcp"
+    ```
+  </Tab>
+
+  <Tab title="Gemini CLI">
+    Add the server to `~/.gemini/settings.json`:
+
+    ```json
+    {
+      "mcpServers": {
+        "adopt": {
+          "command": "adopt-mcp"
+        }
+      }
+    }
+    ```
+  </Tab>
+</Tabs>
+
+<Info>
+  The Claude Code setup was tested end to end on a clean machine. The Claude Desktop, Codex and Gemini CLI entries follow each app's standard format and have not been tested yet.
+</Info>
+
+## Step 5: Try It
+
+Ask your assistant something about your books:
+
+* "Who am I logged in as on Adopt?"
+* "What is my open receivables balance, and how much is overdue?"
+* "Show this month's transactions that still need a category."
+* "Ask Fino how many open invoices we have."
+
+If your login can see more than one client's books, name the client in your request ("for Acme Holdings, what is my open receivables balance?"). Otherwise the assistant gets the list of clients back and asks you which one.
+
+***
+
+## Configuration
+
+The Adopt MCP assumes nothing about your setup. It has no built-in address and no built-in login. Until the required settings are present and well formed, every tool refuses and names what is missing:
+
+```text
+The Adopt MCP is not set up, so no tool can run. Missing or wrong:
+- ADOPT_API_URL: the address of the Adopt API to use. There is no default; give the one for the environment you mean.
+```
+
+### Settings
+
+| Setting | Required | What it does |
+| :- | :- | :- |
+| `ADOPT_API_URL` | Yes | The address of the Adopt API. Must be `https`. |
+| `ADOPT_CLIENT_ID` | Yes | Your personal token's client ID. |
+| `ADOPT_CLIENT_SECRET` | Yes | Your personal token's secret. |
+| `ADOPT_WORKSTREAM_ID` | No | The client's books to use by default. |
+| `ADOPT_ENTITY_ID` | No | The company to use by default within those books. |
+| `ADOPT_MCP_ALLOW_WRITES` | No | Set to `1` to allow changes. Off by default. |
+| `ADOPT_MCP_TIMEOUT` | No | Seconds to wait for Adopt to answer. Default `60`. |
+| `ADOPT_MCP_CREDENTIALS` | No | Path to the credentials file, if you keep it somewhere else. |
+
+### Where Settings Come From
+
+There are two places, and the first one wins:
+
+1. **Environment variables** given to the Adopt MCP when your assistant starts it
+2. **The credentials file** written by `adopt-mcp-login`
+
+The reliable way to set an environment variable is the `env` block of the server entry in your assistant's MCP configuration, shown below.
+
+<Warning>
+  Some assistants also pass along the environment of the terminal they were started from. Claude Code does: a setting you `export` in a terminal reaches the Adopt MCP in a Claude Code session started from that terminal. That includes `ADOPT_MCP_ALLOW_WRITES`, so do not export it in your shell profile. Apps opened from the Dock or Start menu usually do not see your terminal's settings.
+</Warning>
+
+<CodeGroup>
+  ```bash Claude Code
+  claude mcp add --scope user adopt \
+    -e ADOPT_WORKSTREAM_ID=<workstream-id> \
+    -- adopt-mcp
+  ```
+
+  ```json Claude Desktop
+  {
+    "mcpServers": {
+      "adopt": {
+        "command": "/full/path/to/adopt-mcp",
+        "env": {
+          "ADOPT_WORKSTREAM_ID": "<workstream-id>"
+        }
+      }
+    }
+  }
+  ```
+
+  ```toml Codex
+  [mcp_servers.adopt]
+  command = "adopt-mcp"
+
+  [mcp_servers.adopt.env]
+  ADOPT_WORKSTREAM_ID = "<workstream-id>"
+  ```
+</CodeGroup>
+
+### Choosing the Books and the Company
+
+Most tools need to know which client's books (the *workstream*) and which company (the *entity*) you mean. The Adopt MCP never guesses in silence:
+
+| You have | What happens |
+| :- | :- |
+| **One** workstream, **one** entity | Both are found for you. Nothing to configure. |
+| **Several** workstreams or entities | The tool stops, changes nothing, and lists the options. |
+
+When it lists the options, either name one in your request ("use the Acme Holdings entity") or save a default with `ADOPT_WORKSTREAM_ID` and `ADOPT_ENTITY_ID`.
+
+## Allowing Changes
+
+Out of the box the Adopt MCP only reads. Every tool that changes something refuses with:
+
+```text
+Writes are off for this MCP server, so nothing was changed.
+```
+
+To allow changes, add `ADOPT_MCP_ALLOW_WRITES=1` to the server's configuration:
+
+```bash
+claude mcp add --scope user adopt -e ADOPT_MCP_ALLOW_WRITES=1 -- adopt-mcp
+```
+
+With changes allowed, every change is made as you and recorded under your email in Adopt. Ask "who am I logged in as on Adopt?" at any time: the answer says whether changes are on.
+
+<Warning>
+  Some changes cannot be taken back from the assistant: updating the ledger, writing off an invoice, sending a collection email, and approving a vendor or releasing a bill to QuickBooks. These are flagged as final so your assistant can ask you first; whether it does depends on your assistant's permission settings. Read what it is about to do before you approve.
+</Warning>
+
+Period sign-off and lock are never available through the Adopt MCP. A person signs off in Adopt.
+
+## What It Can Do
+
+| Area | Read | Change (when allowed) |
+| :- | :- | :- |
+| **Overview** | What changed and what is waiting | — |
+| **Entities and data sources** | Companies, connections and their health | — |
+| **Transactions** | Lines by month, queue or search; activity; bank accounts; categories | Set a category; confirm lines |
+| **Financials** | Balance sheet, income statement, cash flow, ledger readiness | Update ledger |
+| **Close** | Setup, periods, month overview, tasks, reconciliations | — |
+| **AR** | Aging, invoices, customers, unapplied cash, invoice history, tasks | Promises, disputes, pause collections, apply or reverse cash, write-offs, collection emails |
+| **AP** | Bills, vendors, incoming documents, held bills | Approve a vendor; release or retry a bill |
+| **Fino** | Ask a question and get the answer | — |
+
+## How It Works
+
+* **It runs on your computer.** Your assistant starts it when needed. There is nothing to host.
+* **It speaks MCP to your assistant** over a local connection, and **HTTPS to Adopt**.
+* **It calls the Adopt API directly.** It does not open or control a browser.
+* **It acts as you.** It has the same access you have in Adopt, no more.
+* **Your token stays on your computer**, in a file only your user account can read. It is exchanged for a short-lived pass that renews by itself.
+
+## Troubleshooting
+
+| What you see | What to do |
+| :- | :- |
+| `The Adopt MCP is not set up, so no tool can run` | Run `adopt-mcp --check`. It lists each missing setting. Then run `adopt-mcp-login` again. |
+| `Login failed (401)` | Your token expired or was revoked. Generate a new one (Step 2) and log in again (Step 3). |
+| `This organisation has several Books workstreams` | Name the client in your request, or set `ADOPT_WORKSTREAM_ID`. |
+| `These books have N entities and none was chosen` | Name the company in your request, or set `ADOPT_ENTITY_ID`. |
+| `Writes are off for this MCP server` | Expected. See [Allowing Changes](#allowing-changes). |
+| The assistant cannot start `adopt-mcp` | Use the full path from `which adopt-mcp` in the assistant's configuration. |
+| `pipx install` asks for a GitHub password or says the repository was not found | Your computer is not signed in to GitHub, or your account has no access to the repository. Run `gh auth login`, or ask your Adopt contact for access. |
+| `pipx install` says the package requires a different Python | Install Python 3.11 or newer, then run `pipx install --python python3.12 ...`. |
+| Changes are on and you did not turn them on | `ADOPT_MCP_ALLOW_WRITES` is set in your terminal or in the assistant's configuration. Remove it and restart the assistant. |
+
+### Test the Install on a Clean Machine
+
+The repository includes a sandbox: a Docker container with only Python, git and pipx. It runs these same steps from nothing and checks the result, without touching your own setup.
+
+```bash
+sandbox/sandbox.sh up
+sandbox/sandbox.sh install feat/adopt-mcp
+sandbox/sandbox.sh login --api-url https://<your-adopt-api-address>
+sandbox/sandbox.sh test --workstream "<client name>"
+```
+
+See `sandbox/README.md` in the repository for what each step checks.
+
+## Next Steps
+
+* Learn how [Connectors](/accounting/connectors) bring your systems into Adopt
+* Need access, or your Adopt API address? Email [info@adopt.ai](mailto:info@adopt.ai)
