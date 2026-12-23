@@ -1,5 +1,7 @@
 """Every write tool, in every tools_* module, refuses while writes are off and
 sends nothing to the API. New write modules are covered without editing this."""
+import re
+
 import pytest
 from mcp.server.mcpserver.exceptions import ToolError
 
@@ -18,14 +20,14 @@ def sample(schema: dict, defs: dict):
         return schema["enum"][0]
     kind = schema.get("type")
     if kind == "string":
-        pattern = schema.get("pattern", "")
-        if "\\d{4}-\\d{2}-\\d{2}" in pattern:
-            return "2026-01-01"
-        if pattern.startswith("^\\d{4}-\\d{2}"):
-            return "2026-01"
-        if pattern:
-            return "1.00"
-        return "x" * max(schema.get("minLength", 1), 12)
+        pattern = schema.get("pattern")
+        if not pattern:
+            return "x" * max(schema.get("minLength", 1), 12)
+        # A date, a month, an amount, a currency, a cron schedule: the first that fits.
+        for candidate in ("2026-01-01", "2026-01", "1.00", "USD", "0 9 * * 1", "x" * 12):
+            if re.fullmatch(pattern, candidate):
+                return candidate
+        raise AssertionError(f"no sample for pattern {pattern}")
     if kind in ("number", "integer"):
         return 1
     if kind == "boolean":

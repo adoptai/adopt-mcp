@@ -92,7 +92,8 @@ async def test_every_entity_tool_sends_an_entity(api):
              if "entity_id" in t.input_schema["properties"] and t.annotations.read_only_hint]
     assert len(tools) >= 24
     args = {"close_get_overview": {"period": "2026-11"}, "close_get_summary": {"period": "2026-11"},
-            "close_list_tasks": {"run_id": "r1"}, "close_list_reconciliations": {"run_id": "r1"}}
+            "close_list_tasks": {"run_id": "r1"}, "close_list_reconciliations": {"run_id": "r1"},
+            "books_list_ledger_entries": {"account_id": "acct-1", "date_from": "2026-12-01", "date_to": "2026-12-31"}}
     for tool in tools:
         before = len(api.calls)
         await server.call_tool(tool.name, args.get(tool.name, {}))
