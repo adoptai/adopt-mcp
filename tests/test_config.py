@@ -14,14 +14,6 @@ from .test_write_gate import sample
 GOOD = dict(api_url=API, client_id="cid", secret="sek")
 
 
-def arg(schema: dict, defs: dict):
-    """A valid argument; months (YYYY-MM) need their own sample."""
-    options = schema.get("anyOf", [schema])
-    if any("\\d{4}-(0" in o.get("pattern", "") for o in options):
-        return "2026-01"
-    return sample(schema, defs)
-
-
 def problems(**overrides):
     return ConfigValidator(Settings(**{**GOOD, **overrides})).problems()
 
@@ -74,7 +66,7 @@ async def test_no_tool_reaches_adopt_until_the_configuration_is_complete(api):
     server = build_server(Settings(client_id="cid", secret="sek", allow_writes=True))  # no API address
     for tool in await server.list_tools():
         schema = tool.input_schema
-        args = {k: arg(v, schema.get("$defs", {})) for k, v in schema["properties"].items()
+        args = {k: sample(v, schema.get("$defs", {})) for k, v in schema["properties"].items()
                 if k in schema.get("required", [])}
         with pytest.raises(ToolError, match="not set up"):
             await server.call_tool(tool.name, args)

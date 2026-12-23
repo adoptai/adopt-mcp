@@ -113,7 +113,9 @@ class AdoptTools:
         )
 
     def require_writes(self) -> None:
-        """Refuse a write unless the server was started with writes on."""
+        """Refuse a write unless the server was started with writes on. An
+        incomplete setup is reported first: it is the thing to fix first."""
+        ConfigValidator(self.settings).require()
         if not self.settings.allow_writes:
             raise AdoptError(WRITES_OFF)
 

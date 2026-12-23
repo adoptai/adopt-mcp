@@ -4,13 +4,13 @@ A Docker container that holds only what the install page asks a client to
 have (Python 3.11+, git, pipx). No Adopt code, no settings, no login. Use it
 to prove that the steps in `docs/adopt-mcp.mdx` work from nothing.
 
-Needs Docker and, for the private repo, a GitHub login on the host (`gh auth
-login`). Run from the repo root:
+Needs Docker. The repo is public, so no GitHub login is involved. Run from the
+repo root:
 
 ```bash
 sandbox/sandbox.sh up                         # fresh, empty container
 sandbox/sandbox.sh clean-check                # proves nothing is preset
-sandbox/sandbox.sh install feat/adopt-mcp     # pipx install from a branch or tag
+sandbox/sandbox.sh install main               # pipx install from a branch or tag
 sandbox/sandbox.sh check                      # "Not ready": no address, no login
 sandbox/sandbox.sh login --api-url https://<your Adopt API address>
 sandbox/sandbox.sh check                      # "Ready."
@@ -44,6 +44,4 @@ claude -p "Using the adopt MCP, who am I logged in as?" \
   restart, bring it back with `docker start adopt-mcp-sandbox`.
 - The login is saved inside the container (readable by its user only) and is
   removed with it.
-- The GitHub token is passed to git for the install command only. It is not
-  written into the container or the image; `install` checks that.
 - `up` always replaces the container, so each run starts from nothing.

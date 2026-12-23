@@ -4,8 +4,9 @@ MCP server for the Adopt platform: Books, Fino, AR/AP, the close and financial
 statements. Lets Claude, Codex, Gemini or any MCP client read (and later manage)
 what is in Adopt.
 
-Status: 60 tools (36 reads, 2 Fino, 22 writes that refuse unless writes are
-enabled). Tested live on Adopt staging only.
+Status: 73 tools: 42 reads, Ask Fino, and 30 changes that refuse unless writes
+are enabled (11 of them marked destructive). Tested live on Adopt staging;
+production was checked read-only.
 
 ## Setup
 
@@ -76,12 +77,13 @@ Any client that speaks streamable HTTP: `adopt-mcp --http` serves
 | AP | `ap_get_overview`, `ap_list_bills`, `ap_list_vendors`, `ap_list_incoming_documents` |
 | Close | `close_get_profile`, `close_list_periods`, `close_get_overview`, `close_get_summary`, `close_list_tasks`, `close_list_reconciliations` |
 | Fino | `fino_ask`, `fino_get_answer` |
+| Routines (recurring Fino jobs) | `fino_routines_status`, `fino_list_routines`, `fino_get_routine`, `fino_list_routine_runs` |
 | Categories | `books_list_categories` |
-| Ledger | `books_list_ledger_runs`, `books_get_ledger_run` |
+| Ledger | `books_list_ledger_runs`, `books_get_ledger_run`, `books_list_ledger_entries` |
 | AR cash and collections | `ar_get_invoice_history`, `ar_list_tasks`, `ar_list_sending_needs_you`, `ar_get_send_preview` |
 | AP to QuickBooks | `ap_list_vendors_awaiting_approval`, `ap_list_held_bills` |
-| Writes: review (gated) | `books_set_category`, `books_confirm_transactions`, `ar_record_promise`, `ar_mark_disputed`, `ar_resolve_dispute`, `ar_pause_customer`, `ar_unpause_customer`, `ar_mark_touch_sent`, `ar_discard_touch`, `ar_cancel_send`, `ar_complete_task`, `ap_mark_not_bill_payment` |
-| Writes: final (gated, destructive) | `books_update_ledger`, `ar_run_cash_application`, `ar_apply_cash`, `ar_resolve_cash`, `ar_reverse_cash_application`, `ar_write_off_invoice`, `ap_approve_vendor`, `ap_release_bill`, `ap_retry_bill`, `ar_send_touch` |
+| Writes: review (gated) | `books_set_category`, `books_confirm_transactions`, `ar_record_promise`, `ar_mark_disputed`, `ar_resolve_dispute`, `ar_pause_customer`, `ar_unpause_customer`, `ar_mark_touch_sent`, `ar_discard_touch`, `ar_cancel_send`, `ar_complete_task`, `ap_mark_not_bill_payment`, `books_add_bank_account`, `books_add_bank_lines`, `fino_create_routine`, `fino_update_routine`, `fino_pause_routine`, `fino_resume_routine`, `fino_run_routine_now` |
+| Writes: final (gated, destructive) | `books_update_ledger`, `ar_run_cash_application`, `ar_apply_cash`, `ar_resolve_cash`, `ar_reverse_cash_application`, `ar_write_off_invoice`, `ap_approve_vendor`, `ap_release_bill`, `ap_retry_bill`, `ar_send_touch`, `fino_delete_routine` |
 
 Entity: tools that work on one legal entity take `entity_id`. Leave it out when
 the books have a single entity (it is found and used) or you saved a default
@@ -133,6 +135,20 @@ in Adopt.
 `fino_ask` starts a real Fino conversation (it uses an agent run). Reading the
 Books overview moves your "last visit" marker, as opening the page does.
 
+## Bank lines, routines and ledger entries
+
+- **Bank data push-in.** For a bank Adopt cannot connect to, add the account
+  with `books_add_bank_account` and its lines with `books_add_bank_lines`.
+  Re-sending a range is safe: lines already in the books are skipped. The
+  lines must be in the account's currency.
+- **Routines.** A routine is a question Fino is re-asked on a schedule. They
+  must be switched on for the organisation by Adopt; `fino_routines_status`
+  says whether they are. Read a run's result with `fino_get_answer` and the
+  run's conversation id.
+- **Ledger entries.** `books_list_ledger_entries` shows the journal entries
+  behind one account. Take the account id from a line of the balance sheet or
+  income statement. Nothing here writes or edits a journal entry.
+
 ## Changes
 
 Each change is one commit with one file in [`changelog/`](changelog/), so any
@@ -149,6 +165,9 @@ change can be cherry-picked or reverted alone. Tool groups are self-contained
 .venv/bin/python scripts/live_reads.py              # every read tool, live, with a summary
 .venv/bin/python scripts/call.py ar_get_summary     # one tool, full JSON result
 ```
+
+End-to-end scenarios that drive the real server against a test environment
+are in [`e2e/`](e2e/); they change data, so read `e2e/README.md` first.
 
 Live write tests run so far on staging (Tela Viva Lab), 2026-12-17: pause then
 unpause collections for Travis Waldron (state restored); set category
