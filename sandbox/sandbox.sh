@@ -17,7 +17,7 @@ usage() {
 # sandbox.sh <command>
 #   up                     build the image and start a fresh, empty container (replaces an old one)
 #   clean-check            prove nothing Adopt is preset: no program, no settings, no login
-#   install <git ref>      pipx-install the MCP from that branch or tag of the private repo
+#   install <git ref>      pipx-install the MCP from that branch or tag of the public repo
 #   check                  run `adopt-mcp --check` in the sandbox
 #   login --api-url URL [--from-file credentials.json]
 #                          run `adopt-mcp-login`; asks for the token unless --from-file is given
@@ -50,17 +50,8 @@ cmd_clean_check() {
 
 cmd_install() {
   local ref="${1:?give a branch or tag, e.g. sandbox.sh install main}"
-  # The repo is private. The GitHub token is handed to git for this one command
-  # through the environment; it is not written into the container or the image.
-  local token="${GH_TOKEN:-$(gh auth token)}"
-  export GIT_CONFIG_COUNT=1
-  export GIT_CONFIG_KEY_0="http.https://github.com/.extraheader"
-  export GIT_CONFIG_VALUE_0="Authorization: Basic $(printf 'x-access-token:%s' "$token" | base64 | tr -d '\n')"
-  docker exec -e GIT_CONFIG_COUNT -e GIT_CONFIG_KEY_0 -e GIT_CONFIG_VALUE_0 "$NAME" \
-    pipx install "git+https://$REPO@$ref"
-  inside sh -c 'git config --global --list 2>/dev/null | grep -qi authorization' \
-    && { echo "FAIL  the GitHub token was left in the sandbox"; return 1; } \
-    || echo "PASS  no GitHub token left in the sandbox"
+  # The repo is public: no GitHub login or token is involved.
+  inside pipx install "git+https://$REPO@$ref"
 }
 
 cmd_check() { inside "$BIN/adopt-mcp" --check; }

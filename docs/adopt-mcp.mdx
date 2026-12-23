@@ -9,14 +9,14 @@ The Adopt MCP lets the AI assistant you already use — Claude, Codex, Gemini �
 It is a small program that runs on your own computer. Your assistant talks to it through the Model Context Protocol (MCP), and it talks to Adopt through the same API the Adopt app uses, logged in as you.
 
 <Note>
-  The Adopt MCP is in early access. It is installed from a private repository, so you need access from your Adopt contact before you start.
+  The Adopt MCP is in early access. Its code is public at [github.com/adoptai/adopt-mcp](https://github.com/adoptai/adopt-mcp), so you need no GitHub account to install it.
 </Note>
 
 ## What You'll Need Before You Start
 
 * An Adopt account with access to Books
 * The address of your Adopt API — your Adopt contact will give you this
-* Access to the `adoptai/adopt-mcp` repository on GitHub, and git signed in to GitHub on your computer (for example with `gh auth login`)
+* git
 * Python 3.11 or newer, and [pipx](https://pipx.pypa.io). Check with `python3 --version`: the Python that ships with macOS is older
 * An MCP client: Claude Code, Claude Desktop, Codex, or Gemini CLI
 
@@ -323,7 +323,7 @@ Period sign-off and lock are never available through the Adopt MCP. A person sig
 | `These books have N entities and none was chosen` | Name the company in your request, or set `ADOPT_ENTITY_ID`. |
 | `Writes are off for this MCP server` | Expected. See [Allowing Changes](#allowing-changes). |
 | The assistant cannot start `adopt-mcp` | Use the full path from `which adopt-mcp` in the assistant's configuration. |
-| `pipx install` asks for a GitHub password or says the repository was not found | Your computer is not signed in to GitHub, or your account has no access to the repository. Run `gh auth login`, or ask your Adopt contact for access. |
+| `pipx install` says git was not found | Install git, then run the install again. |
 | `pipx install` says the package requires a different Python | Install Python 3.11 or newer, then run `pipx install --python python3.12 ...`. |
 | Changes are on and you did not turn them on | `ADOPT_MCP_ALLOW_WRITES` is set in your terminal or in the assistant's configuration. Remove it and restart the assistant. |
 
@@ -343,4 +343,4 @@ See `sandbox/README.md` in the repository for what each step checks.
 ## Next Steps
 
 * Learn how [Connectors](/accounting/connectors) bring your systems into Adopt
-* Need access, or your Adopt API address? Email [info@adopt.ai](mailto:info@adopt.ai)
+* Need your Adopt API address? Email [info@adopt.ai](mailto:info@adopt.ai)
